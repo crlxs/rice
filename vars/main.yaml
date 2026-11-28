@@ -37,6 +37,7 @@ desktop_packages:
   - xserver-xorg
   - xinit
   - xinput
+  - xdotool
   - dbus-x11
   - build-essential
   - libx11-dev
