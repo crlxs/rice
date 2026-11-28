@@ -114,8 +114,19 @@ MODKEY is the Windows key; the forks define the authoritative bindings.
 | --- | --- |
 | Terminal | MODKEY + Shift + Enter |
 | dmenu | MODKEY + p |
+| Copy selection | MODKEY + c |
+| Paste from clipboard | MODKEY + v |
 | Close window | MODKEY + Shift + c |
 | Tile / floating / monocle | MODKEY + t / f / m |
 | Terminal zoom | Control + Shift + PgUp / PgDown |
+
+The shortcuts use the same X11 clipboard in st and Chromium. dwm sends
+Control + Shift + C/V in st and Control + C/V in Chromium and other apps that
+use those shortcuts. Control + C still interrupts commands in st.
+
+For an existing dwm checkout, update the fork. Regenerate `config.h` from the
+updated `config.def.h` if you use the defaults, or copy the clipboard command
+arrays and bindings into your customized `config.h`. Rerun the `suckless` tasks
+to install `xdotool` and rebuild dwm, then restart X.
 
 ![Desktop](../img/desktop.jpg)
