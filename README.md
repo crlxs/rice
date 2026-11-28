@@ -19,7 +19,7 @@ Skip the clone if the checkout already exists. The first clone uses HTTPS becaus
 ansible-playbook -i localhost, setup.yaml --tags common,suckless,gitssh --ask-become-pass --ask-vault-pass
 ```
 
-The key must already be authorized on GitHub. The playbook keeps HTTPS for fetching and uses SSH for pushing.
+The key must already be authorized on GitHub. The `gitssh` tag sets SSH push URLs for rice and the installed dwm, dmenu, and st forks, keeping their existing fetch URLs.
 
 ## Start
 
