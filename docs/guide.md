@@ -28,9 +28,9 @@ Other runs from the rice checkout:
 | Shell, dotfiles, Neovim, fonts | `ansible-playbook -i localhost, setup.yaml --tags common --ask-become-pass` |
 | Desktop and prerequisites, including fonts | `ansible-playbook -i localhost, setup.yaml --tags suckless --ask-become-pass` |
 | Fonts only | `ansible-playbook -i localhost, setup.yaml --tags fonts --ask-become-pass` |
-| Restore vaulted SSH key later | `ansible-playbook -i localhost, setup.yaml --tags gitssh --ask-become-pass --ask-vault-pass` |
+| Restore the vaulted SSH key and configure pushes | `ansible-playbook -i localhost, setup.yaml --tags gitssh --ask-become-pass --ask-vault-pass` |
 
-The `gitssh` task needs the existing vault password, backs up any existing key, and sets rice's SSH **push** URL while retaining HTTPS fetches. Its public key must already be authorized on GitHub; the first push may ask you to verify GitHub's host key. Installation never pushes or grants inbound SSH access. All installation clones use HTTPS.
+The `gitssh` task needs the existing vault password and backs up any existing key. It configures SSH **push** URLs for rice and for installed dwm, dmenu, and st checkouts whose `origin` points to the corresponding `crlxs` fork. Existing fetch URLs are preserved, and fresh installs clone over HTTPS. The public key must already be authorized on GitHub. The first push may ask you to verify GitHub's host key. Installation never pushes or grants inbound SSH access.
 
 ## Start the desktop
 

@@ -20,13 +20,34 @@
     mode: '0644'
     backup: true
 
-- name: Read rice repository push URL
+- name: Read origin URLs for Rice and the installed suckless forks
   ansible.builtin.command:
-    argv: [git, -C, "{{ playbook_dir }}", remote, get-url, --push, origin]
-  register: rice_push_url
+    argv: [git, -C, "{{ checkout }}", --git-dir=.git, config, --local, --get-regexp, '^remote\.origin\.(url|pushurl)$']
+  vars:
+    checkout: "{{ playbook_dir if item == 'rice' else home ~ '/.local/src/' ~ item }}"
+  loop: "{{ ['rice'] + suckless_tools }}"
+  register: repository_origins
+  check_mode: false
   changed_when: false
+  failed_when: item == 'rice' and repository_origins.rc != 0
 
-- name: Configure rice repository SSH pushes
+- name: Configure SSH pushes for Rice and the installed suckless forks
   ansible.builtin.command:
-    argv: [git, -C, "{{ playbook_dir }}", remote, set-url, --push, origin, 'git@github.com:crlxs/rice.git']
-  when: rice_push_url.stdout != 'git@github.com:crlxs/rice.git'
+    argv: [git, -C, "{{ checkout }}", --git-dir=.git, remote, set-url, --push, origin, "{{ push_url }}"]
+  vars:
+    repository: "{{ item.item }}"
+    checkout: "{{ playbook_dir if repository == 'rice' else home ~ '/.local/src/' ~ repository }}"
+    github_path: "crlxs/{{ repository }}"
+    push_url: "git@github.com:{{ github_path }}.git"
+    managed_fetch_urls:
+      - "remote.origin.url https://github.com/{{ github_path }}"
+      - "remote.origin.url git@github.com:{{ github_path }}"
+      - "remote.origin.url ssh://git@github.com/{{ github_path }}"
+    origin_urls: "{{ item.stdout_lines | map('regex_replace', '[.]git$', '') | list }}"
+  loop: "{{ repository_origins.results }}"
+  loop_control:
+    label: "{{ repository }}"
+  when:
+    - item.rc == 0
+    - repository == 'rice' or managed_fetch_urls | intersect(origin_urls) | length > 0
+    - ('remote.origin.pushurl ' ~ push_url) not in item.stdout_lines
