@@ -52,7 +52,7 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(repo.exists())
 
     def test_history_moves_and_conflict_is_backed_up(self):
-        self.write('.zshenv', '# bootstrap')
+        self.write('.config/zsh/.zshenv', '# XDG environment')
         self.write('.cache/zsh/history', 'old history')
         self.write('.lesshst', 'less history')
         self.write('.local/state/less/history', 'new less history')

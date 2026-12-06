@@ -7,6 +7,9 @@ from pathlib import Path
 import subprocess
 
 
+ZSH_ENV = '.config/zsh/.zshenv'
+
+
 class Migration:
     def __init__(self, home):
         self.home = Path(home).resolve()
@@ -64,14 +67,21 @@ class Migration:
         bare = subprocess.check_output(['git', f'--git-dir={old}', 'rev-parse', '--is-bare-repository'], text=True).strip()
         if bare != 'true':
             raise RuntimeError('Expected .dotfiles to be a bare Git repository.')
-        updated = subprocess.run(['git', f'--git-dir={old}', 'cat-file', '-e', 'HEAD:.zshenv'], capture_output=True).returncode == 0
-        if not self.path('.zshenv').is_file() and not updated:
-            raise RuntimeError('Update the dotfiles revision to the XDG layout before relocating .dotfiles; the new .zshenv bootstrap is required.')
+        if not self.has_zsh_environment():
+            updated = subprocess.run(
+                ['git', f'--git-dir={old}', 'cat-file', '-e', f'HEAD:{ZSH_ENV}'],
+                capture_output=True,
+            ).returncode == 0
+            if not updated:
+                raise RuntimeError('Update the dotfiles revision to the XDG layout before relocating .dotfiles.')
         self.move('.dotfiles', '.local/share/dotfiles', conflict='fail')
+
+    def has_zsh_environment(self):
+        return self.path('.zshenv').is_file() or self.path(ZSH_ENV).is_file()
 
     def managed_files(self):
         # Keep shell startup operational when old dotfiles have not been updated.
-        if not self.path('.zshenv').is_file():
+        if not self.has_zsh_environment():
             print('Update the dotfiles checkout to the XDG layout before migrating legacy files.')
             return
         for relative in ('.local/state/zsh', '.local/state/less', '.local/state/vim',

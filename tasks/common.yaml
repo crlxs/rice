@@ -5,6 +5,33 @@
     state: present
   become: true
 
+- name: Set the desktop user's Zsh configuration directory
+  ansible.builtin.blockinfile:
+    path: /etc/zsh/zshenv
+    marker: "# {mark} RICE ZDOTDIR FOR {{ ansible_facts.user_id }}"
+    block: |
+      if [[ $USERNAME == {{ ansible_facts.user_id | quote }} && -r "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/.zshenv" ]]; then
+          export ZDOTDIR="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
+      fi
+    validate: /bin/zsh -n %s
+  become: true
+
+- name: Disable the desktop user's sudo home marker
+  ansible.builtin.lineinfile:
+    path: /etc/sudoers.d/rice-home
+    line: "Defaults:{{ ansible_facts.user_id }} !admin_flag"
+    create: true
+    owner: root
+    group: root
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+
+- name: Remove the obsolete sudo home marker
+  ansible.builtin.file:
+    path: "{{ home }}/.sudo_as_admin_successful"
+    state: absent
+
 - name: Relocate legacy bare dotfiles repository without changing its contents
   ansible.builtin.script:
     cmd: '{{ (playbook_dir ~ "/files/migrate_home.py") | quote }} {{ home | quote }} --repository-only'
