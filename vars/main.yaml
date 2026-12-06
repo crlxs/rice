@@ -14,6 +14,9 @@ nvim_asset: "nvim-linux-{{ nvim_arch }}.tar.gz"
 nvim_release_url: "https://github.com/neovim/neovim/releases/download/{{ nvim_version }}"
 nvim_directory: "{{ home }}/.local/share/nvim-{{ nvim_version }}-{{ nvim_arch }}"
 suckless_tools: [dwm, dmenu, st]
+# Review changes before updating the revision used for the setuid locker.
+slock_repo: https://github.com/crlxs/slock.git
+slock_revision: 179709a19e96b9465a22360f93ef86f1305dc1b8
 # Symbols supplement the terminal's normal font without changing its metrics.
 nerd_fonts_version: v3.4.0
 nerd_fonts_asset: NerdFontsSymbolsOnly.tar.xz
@@ -40,11 +43,14 @@ desktop_packages:
   - dbus-x11
   - build-essential
   - libx11-dev
+  - libxext-dev
   - libxft-dev
   - libxinerama-dev
+  - libxrandr-dev
   - libxrender-dev
   - libx11-xcb-dev
   - libxcb-res0-dev
+  - libcrypt-dev
   - libharfbuzz-dev
   - libgd-dev
   - libimlib2-dev
