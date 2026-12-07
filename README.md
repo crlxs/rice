@@ -1,6 +1,6 @@
 # Rice
 
-Ansible setup for a Debian 12+ desktop with dwm, dmenu, st, Zsh, Neovim, fonts, and dotfiles. Requires x86_64 or ARM64, internet, and sudo access. Run as your desktop user, without `sudo`.
+Ansible setup for a Debian 12+ desktop with dwm, dmenu, st, slock, Zsh, Neovim, fonts, and dotfiles. Requires x86_64 or ARM64, internet, and sudo access. Run as your desktop user, without `sudo`.
 
 ## Install
 

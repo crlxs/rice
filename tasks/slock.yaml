@@ -1,0 +1,81 @@
+---
+- name: Build and install the pinned screen locker
+  become: true
+  when: not ansible_check_mode
+  block:
+    - name: Create a private system build directory for slock
+      ansible.builtin.tempfile:
+        state: directory
+        path: /tmp
+        prefix: rice-slock-
+      register: slock_build
+
+    - name: Check out the pinned slock source
+      ansible.builtin.git:
+        repo: "{{ slock_repo }}"
+        dest: "{{ slock_build.path }}"
+        version: "{{ slock_revision }}"
+
+    # This revision tracks a binary and objects built for x86_64.
+    - name: Remove prebuilt slock artifacts from staging
+      ansible.builtin.command:
+        argv: [make, clean]
+        chdir: "{{ slock_build.path }}"
+
+    - name: Compile slock from source
+      ansible.builtin.command:
+        argv: [make]
+        chdir: "{{ slock_build.path }}"
+
+    - name: Create system directories for slock and its manual
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - /usr/local/bin
+        - /usr/local/share/man/man1
+
+    - name: Install the slock manual
+      ansible.builtin.copy:
+        src: "{{ slock_build.path }}/slock.1"
+        remote_src: true
+        dest: /usr/local/share/man/man1/slock.1
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Install slock with access to the system password database
+      ansible.builtin.copy:
+        src: "{{ slock_build.path }}/slock"
+        remote_src: true
+        dest: /usr/local/bin/slock
+        owner: root
+        group: root
+        mode: '4755'
+  always:
+    - name: Remove the private slock build directory
+      ansible.builtin.file:
+        path: "{{ slock_build.path }}"
+        state: absent
+      when: slock_build.path is defined
+
+- name: Inspect the installed screen locker
+  ansible.builtin.stat:
+    path: /usr/local/bin/slock
+  register: slock_binary
+  when: not ansible_check_mode
+
+- name: Require a root-owned setuid slock executable
+  ansible.builtin.assert:
+    that:
+      - slock_binary.stat.isreg | default(false)
+      - slock_binary.stat.uid == 0
+      - slock_binary.stat.gid == 0
+      - slock_binary.stat.mode == '4755'
+  when: not ansible_check_mode
+
+- name: Verify the screen locker starts as the desktop user
+  ansible.builtin.command:
+    argv: [/usr/local/bin/slock, -v]
+  changed_when: false
+  when: not ansible_check_mode

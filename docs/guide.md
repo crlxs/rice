@@ -26,7 +26,7 @@ Other runs from the rice checkout:
 | Scope | Command |
 | --- | --- |
 | Shell, dotfiles, Neovim, fonts | `ansible-playbook -i localhost, setup.yaml --tags common --ask-become-pass` |
-| Desktop and prerequisites, including fonts | `ansible-playbook -i localhost, setup.yaml --tags suckless --ask-become-pass` |
+| Desktop, screen locker, and fonts | `ansible-playbook -i localhost, setup.yaml --tags suckless --ask-become-pass` |
 | Fonts only | `ansible-playbook -i localhost, setup.yaml --tags fonts --ask-become-pass` |
 | Restore the vaulted SSH key and configure pushes | `ansible-playbook -i localhost, setup.yaml --tags gitssh --ask-become-pass --ask-vault-pass` |
 
@@ -42,7 +42,9 @@ The session puts `~/.local/bin` on PATH and starts dwm, picom, a clock/status lo
 
 Initial dotfile conflicts go to private `~/.local/state/rice/backups/<timestamp>/` directories; review backups before restoring them. Tracked local edits, Bash configuration and history, credentials, and unmanaged files are preserved. Checkout stops at file or symlink parent directories instead of writing through them. Desktop copies `xinitrc` and `xprofile` with adjacent backups, replaces compton with picom, and installs the bundled `files/wallpapers/jaguar.jpg` as `~/.local/share/wallpaper` with a backup if needed and no extra download. The installer manages `~/.local/bin/nvim`.
 
-Existing Git clones are never updated or reset; review edits, fetch and choose a revision yourself, then rerun. Fresh clones use each upstream default revision, not pinned commits. The suckless forks (`crlxs/st`, `crlxs/dwm`, `crlxs/dmenu`) preserve their patches, bindings, and local `config.h`. Desktop runs build and install as your user with `PREFIX=$HOME/.local`, install st terminfo under `~/.local/share/terminfo`, and report changes on every install.
+Existing dotfiles, st, dwm, and dmenu clones keep their current revision and local edits. Fresh clones use each upstream default revision. The desktop builds and installs st, dwm, and dmenu as your user with `PREFIX=$HOME/.local`, preserves local `config.h` files, and installs st terminfo under `~/.local/share/terminfo`.
+
+The desktop builds slock from the revision pinned in `vars/main.yaml`, using the fork's committed configuration. It installs `/usr/local/bin/slock` as root with the setuid bit so it can read the system password database. Run `/usr/local/bin/slock` from your X session and enter your local account password to unlock it.
 
 Neovim is pinned in `vars/main.yaml`, downloaded with SHA256 verification, and extracted without FUSE. The playbook checks out `init.lua`, restores plugins from the dotfiles lockfile, and verifies the Kanagawa theme and Neo-tree; plugin restoration needs network access. Zsh plugins may download on first shell startup. If an older dotfiles revision makes `:Lazy` unavailable, run `unset VIMINIT` in that session and update dotfiles: the old `VIMINIT` export made Neovim skip `init.lua`. Packages refresh the apt cache; the playbook does not upgrade the OS.
 
