@@ -1,6 +1,6 @@
 # Rice: detailed guide
 
-Ansible setup for crlxs' Debian desktop: dwm, dmenu, st, Zsh, Neovim, fonts, and bare-repository dotfiles. Requires Debian 12+, x86_64 or ARM64, internet, and sudo access. Run as your desktop user **without sudo**; Ansible elevates only for packages and the login shell. No Galaxy collections are needed.
+Ansible setup for crlxs' Debian desktop: dwm, dmenu, st, Zsh, Neovim, fonts, and bare-repository dotfiles. Requires Debian 12+, x86_64 or ARM64, internet, and sudo access. Run as your desktop user **without sudo**. Ansible elevates for packages and system settings. No Galaxy collections are needed.
 
 ## Install
 
@@ -58,7 +58,9 @@ Neovim is pinned in `vars/main.yaml`, downloaded with SHA256 verification, and e
 | `~/.cache` | Disposable caches, including Zsh completion and Ansible temporary files |
 | `~/.local/src/rice` | Installer checkout |
 
-`~/.zshenv` bootstraps XDG and tool settings before login or interactive startup; `~/.vimrc` loads fallback Vim settings without overriding Neovim. The repository's `ansible.cfg` keeps first-run temporary files out of `~/.ansible`. Run Ansible from the rice checkout.
+The `common` tasks set `ZDOTDIR` for the desktop user in Debian's `/etc/zsh/zshenv`. Zsh then loads the environment from `~/.config/zsh/.zshenv`. The same tasks disable sudo's `~/.sudo_as_admin_successful` marker for that user and remove the existing marker. The repository's `ansible.cfg` keeps first-run temporary files out of `~/.ansible`. Run Ansible from the rice checkout.
+
+On an existing machine, run the updated `common` tasks before switching to the dotfiles revision that removes `~/.zshenv`. Run `env -u ZDOTDIR zsh -fc 'print -r -- "$ZDOTDIR"'` to verify the system setting with user startup files disabled. Then update the dotfiles checkout and start a fresh session. The playbook preserves existing dotfiles revisions.
 
 For a legacy install, update rice and dotfiles first, then run the `common` tasks. Migration moves `~/.dotfiles` without changing its index or Git config, relocates known histories and caches, and backs up conflicts without losing either copy. It never overwrites an existing repository destination or moves the running installer. After a run from legacy `~/rice`, relocate that checkout separately:
 
