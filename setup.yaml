@@ -29,11 +29,13 @@
         path: "{{ home }}/{{ item }}"
         state: directory
         mode: '0755'
-      loop: [.config, .local/src, .local/share, .local/state, .local/bin, .cache, .cache/zsh]
-      tags: [always]
+      loop: [.local/share, .cache]
+      tags: [common, suckless, fonts, dotfiles]
   tasks:
-    # Dotfiles and the font task both install the fontconfig fallback file.
-    - name: Install shell environment and dotfiles
+    - name: Check out user configuration once for all desktop components
+      ansible.builtin.import_tasks: tasks/dotfiles.yaml
+      tags: [common, suckless, fonts, dotfiles]
+    - name: Install shell environment and Neovim
       ansible.builtin.import_tasks: tasks/common.yaml
       tags: [common]
     - name: Install desktop and editor fonts
@@ -45,4 +47,3 @@
     - name: Restore optional vaulted GitHub identity
       ansible.builtin.import_tasks: tasks/gitssh.yaml
       tags: [never, gitssh]
-

@@ -1,0 +1,20 @@
+---
+- name: Clone dotfiles without updating existing checkouts
+  ansible.builtin.git:
+    repo: "{{ dotfiles_repo }}"
+    dest: "{{ dotfiles_directory }}"
+    bare: true
+    update: false
+  register: dotfiles_clone
+
+- name: Hide untracked home files on initial setup
+  ansible.builtin.command:
+    argv: [git, "--git-dir={{ dotfiles_directory }}", config, --local, status.showUntrackedFiles, 'no']
+  when: dotfiles_clone.changed
+
+- name: Back up initial conflicts and preserve tracked edits on reruns
+  ansible.builtin.script:
+    cmd: '{{ (playbook_dir ~ "/files/checkout_dotfiles.py") | quote }} {{ home | quote }} {{ dotfiles_directory | quote }}'
+    executable: /usr/bin/python3
+  register: dotfiles_checkout
+  changed_when: "'CHANGED:' in dotfiles_checkout.stdout"
