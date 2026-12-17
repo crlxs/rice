@@ -58,25 +58,3 @@
 
 - name: Install the X11 screen locker
   ansible.builtin.import_tasks: slock.yaml
-
-- name: Ensure X configuration directory exists for desktop-only installation
-  ansible.builtin.file:
-    path: "{{ home }}/.config/x11"
-    state: directory
-    mode: '0755'
-
-- name: Install the default jaguar wallpaper
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/files/wallpapers/jaguar.jpg"
-    dest: "{{ home }}/.local/share/wallpaper"
-    mode: '0644'
-    follow: false
-    backup: true
-
-- name: Install portable X session configuration
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/files/{{ item }}"
-    dest: "{{ home }}/.config/x11/{{ item }}"
-    mode: '0755'
-    backup: true
-  loop: [xinitrc, xprofile]

@@ -42,10 +42,8 @@ def checkout(home, repo=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             (home / relative).rename(target)
         print(f'CHANGED: Backed up {len(conflicts)} conflicting paths to {backup}')
-    before = git('ls-files', '-z')
-    missing = any(not os.path.lexists(home / os.fsdecode(p)) for p in paths if p)
     subprocess.run(prefix + ['checkout'], check=True)
-    if before != git('ls-files', '-z') or missing:
+    if indexed != set(git('ls-files', '-z').split(b'\0')):
         print('CHANGED: Checked out dotfiles')
 
 

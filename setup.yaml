@@ -29,11 +29,13 @@
         path: "{{ home }}/{{ item }}"
         state: directory
         mode: '0755'
-      loop: [.config, .local/src, .local/share, .local/state, .local/bin, .cache, .cache/zsh]
-      tags: [always]
+      loop: [.local/share, .cache]
+      tags: [common, suckless, fonts, dotfiles]
   tasks:
-    # Dotfiles and the font task both install the fontconfig fallback file.
-    - name: Install shell environment and dotfiles
+    - name: Check out user configuration once for all desktop components
+      ansible.builtin.import_tasks: tasks/dotfiles.yaml
+      tags: [common, suckless, fonts, dotfiles]
+    - name: Install shell environment and Neovim
       ansible.builtin.import_tasks: tasks/common.yaml
       tags: [common]
     - name: Install desktop and editor fonts
@@ -45,11 +47,3 @@
     - name: Restore optional vaulted GitHub identity
       ansible.builtin.import_tasks: tasks/gitssh.yaml
       tags: [never, gitssh]
-    - name: Explain standalone migration of a legacy installer checkout
-      ansible.builtin.debug:
-        msg: >-
-          After this playbook exits, relocate the installer from a separate home-directory shell:
-          cd "$HOME" && python3 "$HOME/rice/files/migrate_home.py" "$HOME" --installer-only.
-          Future commands use ~/.local/src/rice. The running playbook never moves its own working directory.
-      when: playbook_dir == home ~ '/rice'
-      tags: [always]
