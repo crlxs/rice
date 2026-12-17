@@ -21,6 +21,8 @@ ansible-playbook -i localhost, setup.yaml --tags common,suckless,gitssh --ask-be
 
 Log out and back in, then run `startx` from a local console. Without the Zsh environment use `startx "$HOME/.config/x11/xinitrc"`. The first Zsh and Neovim launches may download plugins.
 
+[Desktop shortcuts and clipboard bindings](docs/guide.md#shortcuts) · Use this README for installation and reruns; the original guide describes the previous installer.
+
 ## Selective runs
 
 Append `--tags NAME` to the default playbook command:
