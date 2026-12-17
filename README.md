@@ -19,9 +19,11 @@ Skip the clone for an existing checkout. The default installation uses HTTPS for
 ansible-playbook -i localhost, setup.yaml --tags common,suckless,gitssh --ask-become-pass --ask-vault-pass
 ```
 
+## Start
+
 Log out and back in, then run `startx` from a local console. Without the Zsh environment use `startx "$HOME/.config/x11/xinitrc"`. The first Zsh and Neovim launches may download plugins.
 
-[Desktop shortcuts and clipboard bindings](docs/guide.md#shortcuts) · Use this README for installation and reruns; the original guide describes the previous installer.
+[Detailed guide](docs/guide.md): desktop appearance, [keyboard shortcuts and clipboard bindings](docs/guide.md#shortcuts). For installation, SSH setup and reruns, follow this README instead of the guide's older instructions.
 
 ## Selective runs
 
