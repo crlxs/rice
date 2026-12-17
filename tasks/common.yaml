@@ -32,13 +32,6 @@
     path: "{{ home }}/.sudo_as_admin_successful"
     state: absent
 
-- name: Relocate legacy bare dotfiles repository without changing its contents
-  ansible.builtin.script:
-    cmd: '{{ (playbook_dir ~ "/files/migrate_home.py") | quote }} {{ home | quote }} --repository-only'
-    executable: /usr/bin/python3
-  register: repository_migration
-  changed_when: "'CHANGED:' in repository_migration.stdout"
-
 - name: Clone dotfiles without overwriting or updating an existing repository
   ansible.builtin.git:
     repo: "{{ dotfiles_repo }}"
@@ -62,13 +55,6 @@
   ansible.builtin.command:
     argv: [git, "--git-dir={{ dotfiles_directory }}", remote, set-url, --push, origin, "{{ dotfiles_push_url }}"]
   changed_when: false
-
-- name: Migrate managed legacy files into data, state and cache directories
-  ansible.builtin.script:
-    cmd: '{{ (playbook_dir ~ "/files/migrate_home.py") | quote }} {{ home | quote }}'
-    executable: /usr/bin/python3
-  register: home_migration
-  changed_when: "'CHANGED:' in home_migration.stdout"
 
 - name: Download checksum-verified Neovim archive
   ansible.builtin.get_url:
