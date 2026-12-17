@@ -1,53 +1,106 @@
 ---
+- name: Ensure the SSH client is installed
+  ansible.builtin.apt:
+    name: openssh-client
+    state: present
+  become: true
+
 - name: Create private SSH directory
   ansible.builtin.file:
     path: "{{ home }}/.ssh"
     state: directory
     mode: '0700'
 
-- name: Restore vaulted private key with backup of any previous identity
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/ssh/id_rsa"
-    dest: "{{ home }}/.ssh/id_rsa"
-    mode: '0600'
-    backup: true
-  no_log: true
-
-- name: Restore matching public key
-  ansible.builtin.copy:
-    src: "{{ playbook_dir }}/ssh/id_rsa.pub"
-    dest: "{{ home }}/.ssh/id_rsa.pub"
-    mode: '0644'
-    backup: true
-
-- name: Read origin URLs for Rice and the installed suckless forks
+- name: Check existing GitHub trust including hashed entries
   ansible.builtin.command:
-    argv: [git, -C, "{{ checkout }}", --git-dir=.git, config, --local, --get-regexp, '^remote\.origin\.(url|pushurl)$']
-  vars:
-    checkout: "{{ playbook_dir if item == 'rice' else home ~ '/.local/src/' ~ item }}"
-  loop: "{{ ['rice'] + suckless_tools }}"
-  register: repository_origins
-  check_mode: false
+    argv: [ssh-keygen, -F, github.com, -f, "{{ home }}/.ssh/known_hosts"]
+  register: github_host
   changed_when: false
-  failed_when: item == 'rice' and repository_origins.rc != 0
+  failed_when: github_host.rc not in [0, 1, 255]
+  check_mode: false
 
-- name: Configure SSH pushes for Rice and the installed suckless forks
+# Published Ed25519 host key from https://api.github.com/meta.
+- name: Bootstrap GitHub trust without replacing existing entries
+  ansible.builtin.lineinfile:
+    path: "{{ home }}/.ssh/known_hosts"
+    create: true
+    line: github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+  when: github_host.rc != 0
+
+- name: Validate the vaulted identity before replacing the default key
+  when: not ansible_check_mode
+  block:
+    - name: Allocate private staging file
+      ansible.builtin.tempfile:
+        state: file
+        path: "{{ home }}/.ssh"
+      register: staged_key
+      changed_when: false
+
+    - name: Decrypt identity into staging
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/ssh/id_rsa"
+        dest: "{{ staged_key.path }}"
+        mode: '0600'
+      no_log: true
+      changed_when: false
+
+    - name: Require the matching public key
+      ansible.builtin.command:
+        argv: [ssh-keygen, -y, -P, '', -f, "{{ staged_key.path }}"]
+      register: derived_key
+      changed_when: false
+      no_log: true
+      failed_when: derived_key.rc != 0 or derived_key.stdout.split()[:2] != lookup('file', playbook_dir ~ '/ssh/id_rsa.pub').split()[:2]
+
+    # GitHub returns 1 for successful authentication without shell access.
+    - name: Verify the staged key belongs to the expected GitHub account
+      ansible.builtin.command:
+        argv:
+          - ssh
+          - -F
+          - /dev/null
+          - -T
+          - -i
+          - "{{ staged_key.path }}"
+          - -oIdentitiesOnly=yes
+          - -oIdentityAgent=none
+          - -oBatchMode=yes
+          - -oStrictHostKeyChecking=yes
+          - -oUpdateHostKeys=no
+          - -oConnectTimeout=10
+          - "-oUserKnownHostsFile={{ home }}/.ssh/known_hosts"
+          - git@github.com
+      register: github_login
+      changed_when: false
+      failed_when: github_login.rc != 1 or "Hi crlxs! You've successfully authenticated" not in github_login.stderr
+
+    - name: Back up and install verified public key
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/ssh/id_rsa.pub"
+        dest: "{{ home }}/.ssh/id_rsa.pub"
+        mode: '0644'
+        backup: true
+
+    - name: Back up and install verified private key last
+      ansible.builtin.copy:
+        src: "{{ staged_key.path }}"
+        dest: "{{ home }}/.ssh/id_rsa"
+        remote_src: true
+        mode: '0600'
+        backup: true
+      no_log: true
+  always:
+    - name: Remove staged identity
+      ansible.builtin.file:
+        path: "{{ staged_key.path }}"
+        state: absent
+      when: staged_key.path is defined
+      changed_when: false
+
+- name: Verify ordinary Git access and switch recognized HTTPS origins
   ansible.builtin.command:
-    argv: [git, -C, "{{ checkout }}", --git-dir=.git, remote, set-url, --push, origin, "{{ push_url }}"]
-  vars:
-    repository: "{{ item.item }}"
-    checkout: "{{ playbook_dir if repository == 'rice' else home ~ '/.local/src/' ~ repository }}"
-    github_path: "crlxs/{{ repository }}"
-    push_url: "git@github.com:{{ github_path }}.git"
-    managed_fetch_urls:
-      - "remote.origin.url https://github.com/{{ github_path }}"
-      - "remote.origin.url git@github.com:{{ github_path }}"
-      - "remote.origin.url ssh://git@github.com/{{ github_path }}"
-    origin_urls: "{{ item.stdout_lines | map('regex_replace', '[.]git$', '') | list }}"
-  loop: "{{ repository_origins.results }}"
-  loop_control:
-    label: "{{ repository }}"
-  when:
-    - item.rc == 0
-    - repository == 'rice' or managed_fetch_urls | intersect(origin_urls) | length > 0
-    - ('remote.origin.pushurl ' ~ push_url) not in item.stdout_lines
+    argv: "{{ ['/usr/bin/python3', playbook_dir ~ '/files/ssh_origins.py', playbook_dir, dotfiles_directory, home ~ '/.local/src'] + suckless_tools }}"
+  register: ssh_origins
+  changed_when: "'CHANGED:' in ssh_origins.stdout"
+  when: not ansible_check_mode
